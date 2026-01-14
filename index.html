@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Ôn Thi Dược Xã Hội</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #3498db; --success: #27ae60; --bg: #f5f7fa; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { max-width: 700px; width: 100%; background: white; padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); position: relative; }
+        
+        /* Welcome Screen */
+        #welcome-screen { text-align: center; }
+        .logo-icon { font-size: 50px; color: var(--accent); margin-bottom: 10px; }
+        h1 { color: var(--primary); margin-bottom: 10px; }
+        .description { color: #7f8c8d; margin-bottom: 30px; }
+        
+        /* Quiz Styles */
+        #quiz-section { display: none; }
+        .progress-text { font-weight: bold; color: var(--accent); margin-bottom: 10px; }
+        .progress-bar { height: 8px; background: #eee; border-radius: 4px; margin-bottom: 25px; }
+        .progress-fill { height: 100%; background: var(--accent); width: 0%; border-radius: 4px; transition: 0.3s; }
+        .question-text { font-size: 1.2rem; font-weight: 600; color: var(--primary); margin-bottom: 20px; min-height: 60px; }
+        .options { display: grid; gap: 12px; }
+        .option { padding: 15px; border: 2px solid #edeff2; border-radius: 12px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .option:hover { background: #f8fbff; border-color: var(--accent); }
+        .option.selected { background: var(--accent); color: white; border-color: var(--accent); }
+        
+        /* Results & Tips */
+        #result-section { display: none; text-align: center; }
+        .score-circle { width: 120px; height: 120px; border-radius: 50%; border: 8px solid var(--accent); line-height: 120px; font-size: 2rem; margin: 20px auto; font-weight: bold; color: var(--accent); }
+        .recommendation-box { text-align: left; background: #fff9e6; padding: 25px; border-radius: 15px; border-left: 6px solid #f1c40f; margin-top: 30px; }
+        
+        /* Buttons */
+        .btn { padding: 12px 30px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 1rem; }
+        .btn-start { background: var(--accent); color: white; width: 100%; }
+        .btn-next { background: var(--accent); color: white; }
+        .btn-prev { background: #bdc3c7; color: white; }
+        .footer { display: flex; justify-content: space-between; margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="welcome-screen">
+        <div class="logo-icon">💊</div>
+        <h1>Chào mừng bạn đến với</h1>
+        <p class="description">Hệ thống ôn tập trắc nghiệm Dược Xã Hội (30 câu)<br>Chúc bạn ôn thi thật hiệu quả!</p>
+        <button class="btn btn-start" onclick="startQuiz()">BẮT ĐẦU LÀM BÀI</button>
+    </div>
+
+    <div id="quiz-section">
+        <div class="progress-text" id="prog-text">Câu 1 / 30</div>
+        <div class="progress-bar"><div class="progress-fill" id="pb"></div></div>
+        <div class="question-text" id="q-text">Đang tải...</div>
+        <div class="options" id="q-options"></div>
+        <div class="footer">
+            <button class="btn btn-prev" id="btn-prev" onclick="move(-1)">Câu trước</button>
+            <button class="btn btn-next" id="btn-next" onclick="move(1)">Tiếp theo</button>
+        </div>
+    </div>
+
+    <div id="result-section">
+        <h2>KẾT QUẢ CỦA BẠN</h2>
+        <div class="score-circle" id="final-score">0/30</div>
+        <div class="recommendation-box" id="tips">
+            <h3 style="margin-top:0">💡 LỜI KHUYÊN DÀNH CHO BẠN:</h3>
+            <div id="tips-content"></div>
+        </div>
+        <button class="btn btn-start" style="margin-top:20px" onclick="location.reload()">LÀM LẠI BÀI</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "Bộ quốc phòng thành lập Cục quân y vào năm nào?", a: "1946", op: ["1946", "1949", "1950", "1968"] },
+        { q: "Nha Quân Dược được thành lập vào năm nào?", a: "1949", op: ["1946", "1947", "1949", "1951"] },
+        { q: "Tiểu ban dược thuộc Dân y do DS Hồ Thu đảm nhiệm KHÔNG bao gồm bộ phận:", a: "Củng cố lề lối làm việc", op: ["Phòng nghiên cứu dược liệu", "Củng cố lề lối làm việc", "Vận chuyển và tiếp tế", "Bào chế thuốc Bắc"] },
+        { q: "Mỗi chiến khu năm 1946 có nơi chăm sóc sức khỏe gọi là gì?", a: "Quân y vụ", op: ["Nha Quân dược", "Quân y vụ", "Ban bào chế tiếp tế", "Tiểu ban dược"] },
+        { q: "Các chiến khu phối hợp thành các liên khu vào thời gian nào?", a: "Đầu năm 1950", op: ["Đầu năm 1950", "Giữa năm 1950", "Cuối năm 1950", "Năm 1954"] },
+        { q: "Sự kiện Hiệp định Genève chia cắt đất nước diễn ra vào ngày:", a: "20/07/1954", op: ["23/09/1946", "23/09/1945", "20/07/1954", "30/04/1975"] },
+        { q: "Xí nghiệp Dược phẩm 03 được thành lập tại địa phương nào?", a: "Hải Phòng", op: ["Hải Phòng", "Thanh Hóa", "Nghệ An", "Hà Nội"] },
+        { q: "Chiến dịch Hồ Chí Minh diễn ra xuyên suốt bao nhiêu ngày đêm?", a: "55 ngày", op: ["12 ngày", "30 ngày", "55 ngày", "68 ngày"] },
+        { q: "Giai đoạn 1965-1975 miền Bắc đưa việc pha chế loại thuốc nào xuống tuyến huyện?", a: "Thuốc sát khuẩn", op: ["Dịch truyền", "Thuốc sát khuẩn", "Thuốc tim mạch", "Thuốc kháng sinh"] },
+        { q: "Xưởng bào chế Nam Bộ 1957-1964 miền Nam do ai phụ trách?", a: "DS Nguyễn Hữu Phi", op: ["DS Nguyễn Hữu Phi", "DS Võ Hữu Phi", "DS Quách Tích Hý", "DS Trương Vinh"] },
+        { q: "Trường Dược trung cấp đầu tiên của Bộ Y tế thành lập năm 1952 tại đâu?", a: "Việt Bắc", op: ["Hà Nội", "Việt Bắc", "Liên khu 4", "Nam Bộ"] },
+        { q: "Mặt trận dân tộc giải phóng miền Nam ra đời vào năm nào?", a: "1960", op: ["1954", "1960", "1968", "1975"] },
+        { q: "Hệ thống 'Quốc doanh Dược phẩm' ở miền Bắc hình thành từ:", a: "Các Hiệu thuốc", op: ["Nhà thuốc tư nhân", "Các Hiệu thuốc", "Trạm y tế", "Xưởng quân dược"] },
+        { q: "Cổ phần hóa doanh nghiệp Dược quốc doanh diễn ra mạnh mẽ giai đoạn:", a: "1990 - 2005", op: ["1975 - 1990", "1990 - 2005", "2005 đến nay", "Sau 2010"] },
+        { q: "Cục Quản lý Dược miền Nam (1973-1975) do ai phụ trách?", a: "DS Bùi Quang Tùng", op: ["DS Bùi Quang Tùng", "DS Lê Quang Huy", "DS Võ Hữu Phi", "DS Trương Xuân Nam"] },
+        { q: "Năm 1949, Quân y miền Bắc thành lập tổ chức khơi nguồn thuốc là:", a: "Viện Bào chế tiếp tế", op: ["Nha Quân Dược", "Viện khảo cứu dược phẩm", "Viện Bào chế tiếp tế", "Xí nghiệp dược phẩm"] },
+        { q: "Đối tượng phục vụ chính của ngành Dược trong kháng chiến là:", a: "Nhân dân lao động và lực lượng kháng chiến", op: ["Cán bộ nhà nước", "Chủ doanh nghiệp", "Nhân dân lao động và lực lượng kháng chiến", "Chỉ quân đội"] },
+        { q: "Hàng viện trợ miền Bắc vào Nam bằng đường biển tiếp nhận ở đâu?", a: "Cà Mau", op: ["Sài Gòn", "Đà Nẵng", "Cà Mau", "Bình Thuận"] },
+        { q: "Trong kháng chiến chống Mỹ, sản xuất dược ở miền Nam di chuyển lên:", a: "Vùng biên giới", op: ["Đồng bằng", "Vùng biên giới", "Các đô thị lớn", "Hầm ngầm"] },
+        { q: "Bộ Y tế - Thương binh và xã hội miền Nam được thành lập công khai năm:", a: "1973", op: ["1960", "1968", "1973", "1975"] },
+        { q: "Lực lượng dược sĩ đại học đầu tiên gia nhập quân đội năm 1946 gồm mấy người?", a: "11 người", op: ["5 người", "11 người", "20 người", "35 người"] },
+        { q: "Năm 1950, ngành Dược tập trung từ 20 cơ sở xuống còn mấy cơ sở chính?", a: "2 cơ sở chính", op: ["1 cơ sở", "2 cơ sở chính", "5 cơ sở", "10 cơ sở"] },
+        { q: "Ai phụ trách tiếp nhận hàng viện trợ tại Cà Mau?", a: "DS Quách Tích Hý", op: ["DS Quách Tích Hý", "DS Hồ Thu", "DS Nguyễn Kim Phát", "DS Trương Vinh"] },
+        { q: "Đơn vị nào đi đầu cả nước về việc phối hợp Đông - Tây y?", a: "Sở Y tế Nam Bộ", op: ["Bộ Y tế", "Sở Y tế Nam Bộ", "Viện bào chế Trung ương", "Sở Y tế Bắc Bộ"] },
+        { q: "Giai đoạn 2005 đến nay, ngành Dược tập trung nâng chuẩn gì?", a: "GMP-WHO, EU-GMP", op: ["ISO 9001", "GMP-WHO, EU-GMP", "Chuẩn vệ sinh an toàn", "GPP"] },
+        { q: "Cuộc oanh kích bằng B-52 của Mỹ tại Hà Nội diễn ra trong:", a: "12 ngày đêm", op: ["5 ngày đêm", "12 ngày đêm", "30 ngày đêm", "55 ngày đêm"] },
+        { q: "DS Nguyễn Kim Phát giữ chức vụ gì giai đoạn 1964-1968?", a: "Trưởng tiểu ban Dược Dân y miền Nam", op: ["Bộ trưởng Y tế", "Trưởng tiểu ban Dược Dân y miền Nam", "Phụ trách xưởng bào chế", "Trưởng ban Quân y"] },
+        { q: "Kế hoạch 5 năm lần thứ nhất ở miền Bắc diễn ra khi nào?", a: "1960-1964", op: ["1954-1960", "1960-1964", "1965-1975", "1975-1980"] },
+        { q: "Việc chuyên môn hóa Xí nghiệp Hóa Dược và Thủy tinh dụng cụ diễn ra khi nào?", a: "1960-1964", op: ["1954-1960", "1960-1964", "1965-1975", "1975-1980"] },
+        { q: "Phương châm dược quân y chuẩn bị cho 1975 là 'gọn nhẹ, cơ động' và:", a: "Bám sát đội hình chiến đấu", op: ["Xây dựng kho lớn", "Bám sát đội hình chiến đấu", "Chỉ dùng thuốc ngoại", "Sản xuất tại đô thị"] }
+    ];
+
+    let current = 0;
+    let answers = new Array(questions.length).fill(null);
+
+    function startQuiz() {
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('quiz-section').style.display = 'block';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const item = questions[current];
+        document.getElementById('q-text').innerText = `Câu ${current + 1}: ${item.q}`;
+        document.getElementById('prog-text').innerText = `Câu ${current + 1} / ${questions.length}`;
+        document.getElementById('pb').style.width = ((current + 1) / questions.length * 100) + '%';
+        
+        const optDiv = document.getElementById('q-options');
+        optDiv.innerHTML = '';
+        item.op.forEach(o => {
+            const d = document.createElement('div');
+            d.className = `option ${answers[current] === o ? 'selected' : ''}`;
+            d.innerText = o;
+            d.onclick = () => { answers[current] = o; showQuestion(); };
+            optDiv.appendChild(d);
+        });
+
+        document.getElementById('btn-prev').style.visibility = current === 0 ? 'hidden' : 'visible';
+        document.getElementById('btn-next').innerText = current === questions.length - 1 ? 'NỘP BÀI' : 'Tiếp theo';
+    }
+
+    function move(step) {
+        if (step === 1 && current === questions.length - 1) { finish(); return; }
+        current += step;
+        showQuestion();
+    }
+
+    function finish() {
+        let score = 0;
+        questions.forEach((q, i) => { if(answers[i] === q.a) score++; });
+        document.getElementById('quiz-section').style.display = 'none';
+        document.getElementById('result-section').style.display = 'block';
+        document.getElementById('final-score').innerText = `${score}/${questions.length}`;
+
+        const tips = document.getElementById('tips-content');
+        if (score >= 25) {
+            tips.innerHTML = "<ul><li><b>Phong độ xuất sắc!</b> Bạn đã sẵn sàng cho kỳ thi chính thức.</li><li>Hãy đọc lại thêm về phần 'Sản xuất dược phẩm 2005 đến nay' để đạt điểm tối đa.</li></ul>";
+        } else if (score >= 15) {
+            tips.innerHTML = "<ul><li><b>Khá tốt!</b> Bạn cần xem lại các mốc thời gian (1946, 1949, 1954).</li><li><b>Mẹo:</b> Nhớ kỹ ngày 20/07/1954 là Hiệp định Genève và 55 ngày đêm là Chiến dịch Hồ Chí Minh.</li></ul>";
+        } else {
+            tips.innerHTML = "<ul><li><b>Cần tập trung hơn!</b> Hãy hệ thống lại tên các nhân vật (DS Hồ Thu, DS Bùi Quang Tùng, DS Nguyễn Hữu Phi).</li><li>Học kỹ giai đoạn Kháng chiến chống Pháp vì đây là phần bạn đang nhầm lẫn nhiều nhất.</li></ul>";
+        }
+    }
+</script>
+</body>
+</html>
